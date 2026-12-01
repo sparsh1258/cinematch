@@ -1,4 +1,4 @@
-# CineMatch 🎬
+# CineMatch 
 
 A personalized movie / OTT recommendation platform written in **Java 21 + Spring Boot 3.5**.
 
