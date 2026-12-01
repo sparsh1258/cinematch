@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Join')}"></head>
+<body class="auth-page">
+<header th:replace="~{fragments :: nav('')}"></header>
+
+<main class="auth">
+    <form class="panel auth-card" th:action="@{/register}" th:object="${form}" method="post" novalidate>
+        <h1>Create your account</h1>
+        <p class="muted">Next, you'll pick a few genres and favourite movies. That's all CineMatch needs to start.</p>
+
+        <label class="field">
+            <span>Username</span>
+            <input type="text" th:field="*{username}" autocomplete="username" required>
+            <small class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">error</small>
+        </label>
+        <label class="field">
+            <span>Display name <em class="muted">(optional)</em></span>
+            <input type="text" th:field="*{displayName}" autocomplete="nickname">
+            <small class="field-error" th:if="${#fields.hasErrors('displayName')}" th:errors="*{displayName}">error</small>
+        </label>
+        <label class="field">
+            <span>Password</span>
+            <input type="password" th:field="*{password}" autocomplete="new-password" required>
+            <small class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">error</small>
+        </label>
+        <label class="field">
+            <span>Repeat password</span>
+            <input type="password" th:field="*{confirmPassword}" autocomplete="new-password" required>
+            <small class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">error</small>
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+        <p class="muted small">Already have one? <a th:href="@{/login}">Sign in</a></p>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Oops')}"></head>
+<body>
+<header th:replace="~{fragments :: nav('')}"></header>
+
+<main class="container narrow empty">
+    <p class="eyebrow" th:text="${status}">404</p>
+    <h1 th:text="${status == 404} ? 'Nothing to watch here' : 'Something went wrong'">Something went wrong</h1>
+    <p class="muted" th:text="${message != null and !#strings.isEmpty(message)} ? ${message} : ${error}">Details</p>
+    <p><a class="btn btn-primary" th:href="@{/}">Back to Home</a></p>
+</main>
+</body>
+</html>

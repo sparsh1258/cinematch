@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Browse')}"></head>
+<body>
+<header th:replace="~{fragments :: nav('browse')}"></header>
+
+<main class="container">
+    <h1>Browse the catalogue</h1>
+
+    <form class="filters" th:action="@{/browse}" method="get">
+        <input type="search" name="q" th:value="${q}" placeholder="Title contains…" aria-label="Title">
+        <select name="genre" aria-label="Genre">
+            <option value="">All genres</option>
+            <option th:each="g : ${allGenres}" th:value="${g}" th:text="${g}" th:selected="${g == genre}">Genre</option>
+        </select>
+        <select name="sort" aria-label="Sort by">
+            <option th:each="s : ${sorts}" th:value="${s[0]}" th:text="${s[1]}" th:selected="${s[0] == sort}">Sort</option>
+        </select>
+        <button class="btn btn-primary" type="submit">Apply</button>
+    </form>
+
+    <p class="muted" th:text="${results.totalElements} + ' movies'">0 movies</p>
+
+    <div class="grid">
+        <th:block th:each="card : ${cards}">
+            <a th:replace="~{fragments :: card(${card})}"></a>
+        </th:block>
+    </div>
+    <p class="empty" th:if="${results.content.isEmpty()}">Nothing matches. Try another title or genre.</p>
+
+    <nav class="pager" th:if="${results.totalPages > 1}" aria-label="Pages">
+        <a class="btn btn-ghost btn-sm" th:if="${results.hasPrevious()}"
+           th:href="@{/browse(q=${q},genre=${genre},sort=${sort},page=${results.number - 1})}">← Previous</a>
+        <span th:text="'Page ' + ${results.number + 1} + ' of ' + ${results.totalPages}">Page 1 of 10</span>
+        <a class="btn btn-ghost btn-sm" th:if="${results.hasNext()}"
+           th:href="@{/browse(q=${q},genre=${genre},sort=${sort},page=${results.number + 1})}">Next →</a>
+    </nav>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Model Lab')}"></head>
+<body>
+<header th:replace="~{fragments :: nav('lab')}"></header>
+
+<main class="container">
+    <p class="eyebrow">Under the hood</p>
+    <h1>Model Lab</h1>
+    <p class="muted">What the recommender learned, and how well each strategy predicts what MovieLens users watched next.</p>
+
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <section class="panel">
+        <h2>Current models</h2>
+        <div class="notice notice-warn" th:unless="${stats.ready()}">The models are still training. Refresh in a few seconds.</div>
+        <div class="stat-grid" th:if="${stats.ready()}">
+            <div class="stat"><b th:text="${#numbers.formatInteger(stats.trainingRatings(), 1, 'COMMA')}">0</b><span>training ratings</span></div>
+            <div class="stat"><b th:text="${stats.users()}">0</b><span>users (MovieLens + CineMatch)</span></div>
+            <div class="stat"><b th:text="${#numbers.formatInteger(stats.movies(), 1, 'COMMA')}">0</b><span>movies with ratings</span></div>
+            <div class="stat"><b th:text="${#numbers.formatDecimal(stats.globalMean(), 1, 2)}">3.50</b><span>global mean ★</span></div>
+            <div class="stat"><b th:text="${#numbers.formatInteger(stats.collaborativeMovies(), 1, 'COMMA')}">0</b><span>movies in item-item CF</span></div>
+            <div class="stat"><b th:text="${#numbers.formatInteger(stats.similarPairs(), 1, 'COMMA')}">0</b><span>positively similar pairs</span></div>
+            <div class="stat"><b th:text="${#numbers.formatDecimal(stats.averageNeighbors(), 1, 1)}">0</b><span>avg neighbours kept</span></div>
+            <div class="stat"><b th:text="${#numbers.formatInteger(stats.contentFeatures(), 1, 'COMMA')}">0</b><span>content features (TF-IDF)</span></div>
+        </div>
+        <p class="muted small" th:if="${stats.ready()}"
+           th:text="'Trained in ' + ${stats.trainingMillis()} + ' ms. Settings: K = ' + ${settings.neighbors()} + ' neighbours, λ = ' + ${settings.shrinkage()} + ', CF needs ≥ ' + ${settings.minItemRatings()} + ' ratings per movie, Bayesian prior m = ' + ${settings.popularityPriorVotes()} + '.'">Trained…</p>
+        <form th:action="@{/lab/retrain}" method="post" data-busy="Retraining…" th:if="${currentUser != null}">
+            <button class="btn btn-ghost btn-sm" type="submit">Retrain now</button>
+        </form>
+    </section>
+
+    <section class="panel" id="results">
+        <h2>Offline evaluation</h2>
+        <p class="muted">
+            For every MovieLens user, the newest 20% of their ratings are hidden. The models are retrained on the
+            remaining 80%, each strategy recommends 10 movies, and we count how many of them the user actually
+            went on to rate 4★ or higher.
+        </p>
+
+        <form th:action="@{/lab/evaluate}" method="post" data-busy="Evaluating… (about 10 seconds)" th:if="${currentUser != null}">
+            <button class="btn btn-primary" type="submit" th:text="${report == null} ? 'Run evaluation' : 'Run again'">Run evaluation</button>
+        </form>
+        <p class="muted small" th:if="${currentUser == null}"><a th:href="@{/login}">Sign in</a> to run the evaluation.</p>
+
+        <div th:if="${report != null}" class="table-wrap">
+            <table class="table metrics">
+                <thead>
+                <tr>
+                    <th>Strategy</th>
+                    <th title="Ranking quality, rewards hits near the top">NDCG@10</th>
+                    <th title="Share of the 10 recommendations that were hits">Precision@10</th>
+                    <th title="Share of the user's liked test movies that we found">Recall@10</th>
+                    <th title="Users with at least one hit">Hit rate</th>
+                    <th title="Share of recommendable movies that appear in anyone's list">Coverage</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${report.results()}" th:classappend="${r.name() == report.best().name()} ? 'best'">
+                    <td><b th:text="${r.name()}">Hybrid</b><br><span class="muted small" th:text="${r.description()}">desc</span></td>
+                    <td>
+                        <span th:text="${#numbers.formatDecimal(r.ndcg(), 1, 3)}">0.100</span>
+                        <span class="bar"><span class="bar-fill" th:style="'width:' + ${r.ndcg() / maxNdcg * 100} + '%'"></span></span>
+                    </td>
+                    <td>
+                        <span th:text="${#numbers.formatDecimal(r.precision(), 1, 3)}">0.100</span>
+                        <span class="bar"><span class="bar-fill" th:style="'width:' + ${r.precision() / maxPrecision * 100} + '%'"></span></span>
+                    </td>
+                    <td>
+                        <span th:text="${#numbers.formatDecimal(r.recall(), 1, 3)}">0.100</span>
+                        <span class="bar"><span class="bar-fill" th:style="'width:' + ${r.recall() / maxRecall * 100} + '%'"></span></span>
+                    </td>
+                    <td th:text="${#numbers.formatPercent(r.hitRate(), 1, 1)}">50%</td>
+                    <td th:text="${#numbers.formatPercent(r.coverage(), 1, 1)}">5%</td>
+                </tr>
+                </tbody>
+            </table>
+            <p class="muted small"
+               th:text="${report.evaluatedUsers()} + ' users evaluated · ' + ${report.trainRatings()} + ' training ratings · ' + ${report.testRatings()} + ' hidden test ratings · ' + ${report.millis()} + ' ms'">…</p>
+            <p class="muted small">
+                How to read it: popularity baselines are surprisingly strong offline because popular movies are
+                what most people watch next. They recommend the same few titles to everyone, though, which shows
+                up as tiny coverage. Personalised strategies should win on NDCG and recall while covering far more of the catalogue.
+            </p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>The strategies</h2>
+        <dl class="defs">
+            <th:block th:each="s : ${strategies}">
+                <dt th:text="${s.label()}">Hybrid</dt>
+                <dd th:text="${s.description()}">desc</dd>
+            </th:block>
+        </dl>
+        <p class="muted small">Full explanation with formulas: <code>docs/PLAN.md</code> section 6 and <code>docs/GUIDE.md</code>.</p>
+    </section>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Pick favourites')}"></head>
+<body>
+<header th:replace="~{fragments :: nav('')}"></header>
+
+<main class="container">
+    <p class="eyebrow">Step 2 of 2</p>
+    <h1>Pick movies you love</h1>
+    <p class="muted" th:if="${minFavorites > 0}">
+        Choose at least <b th:text="${minFavorites}">3</b>. Each one is saved as a 5★ rating, which gives both the
+        content model and the collaborative model something to work with.
+        <a th:href="@{/onboarding}">← change genres</a>
+    </p>
+    <p class="muted" th:if="${minFavorites == 0}">
+        Optional: add more favourites (saved as 5★, never overwriting a rating you already gave), or just save your genres.
+        <a th:href="@{/onboarding}">← change genres</a>
+    </p>
+    <div class="flash flash-err" th:if="${tooFew}">Please pick at least <span th:text="${minFavorites}">3</span> movies.</div>
+
+    <form th:action="@{/onboarding}" method="post" th:attr="data-min-picks=${minFavorites}">
+        <input type="hidden" name="genres" th:each="g : ${genres}" th:value="${g}">
+
+        <div class="pick-grid">
+            <label class="pick" th:each="m : ${choices}">
+                <input type="checkbox" name="movieIds" th:value="${m.id}">
+                <img th:src="@{/posters/{id}(id=${m.id})}" th:alt="${m.title}" loading="lazy" width="300" height="450">
+                <span class="pick-check" aria-hidden="true">✓</span>
+                <span class="pick-title" th:text="${m.displayTitle}">Title (1999)</span>
+            </label>
+        </div>
+        <p class="empty" th:if="${choices.isEmpty()}">No movies found yet. The catalogue may still be importing; refresh in a moment.</p>
+
+        <div class="sticky-actions">
+            <span><b data-pick-count>0</b> selected</span>
+            <button class="btn btn-primary" type="submit"
+                    th:text="${minFavorites > 0} ? 'Show my recommendations' : 'Save'">Show my recommendations</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

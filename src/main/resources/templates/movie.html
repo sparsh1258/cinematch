@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head(${movie.title})}"></head>
+<body>
+<header th:replace="~{fragments :: nav('')}"></header>
+
+<main th:with="m=${movie}">
+    <section class="detail-hero">
+        <img class="detail-bg" th:src="@{/posters/{id}(id=${m.id})}" alt="">
+        <div class="detail-grid">
+            <img class="detail-poster" th:src="@{/posters/{id}(id=${m.id})}" th:alt="${m.title}" width="300" height="450">
+
+            <div class="detail-info">
+                <p class="eyebrow" th:text="${#strings.listJoin(m.genreList, ' · ')}">Genres</p>
+                <h1 th:text="${m.title}">Title</h1>
+                <p class="alt-title" th:if="${m.altTitle != null}" th:text="${m.altTitle}">Alternate title</p>
+                <p class="detail-meta">
+                    <span th:if="${m.releaseYear != null}" th:text="${m.releaseYear}">1999</span>
+                    <span th:if="${m.ratingCount > 0}"
+                          th:text="'★ ' + ${#numbers.formatDecimal(m.averageRating, 1, 2)} + ' from ' + ${m.ratingCount} + ' MovieLens ratings'">★ 4.2</span>
+                    <span th:if="${m.ratingCount == 0}">No ratings yet</span>
+                </p>
+
+                <div th:replace="~{fragments :: flash}"></div>
+
+                <!-- Why we think you'll like it (signed-in users who haven't rated it yet) -->
+                <div class="why" th:if="${prediction != null}">
+                    <div class="why-score" th:if="${prediction.predictedRating() != null}">
+                        <b th:text="${#numbers.formatDecimal(prediction.predictedRating(), 1, 1)} + '★'">4.3★</b>
+                        <span>predicted for you</span>
+                    </div>
+                    <div class="why-text">
+                        <p th:if="${!prediction.because().isEmpty()}">
+                            Because you liked
+                            <th:block th:each="b, it : ${prediction.because()}">
+                                <a th:href="@{/movies/{id}(id=${b.id})}" th:text="${b.title}">Movie</a><span th:unless="${it.last}">, </span>
+                            </th:block>
+                        </p>
+                        <p th:if="${!prediction.features().isEmpty()}"
+                           th:text="'Matches your taste for ' + ${#strings.listJoin(prediction.features(), ', ')}">Matches…</p>
+                    </div>
+                </div>
+
+                <!-- Feedback controls -->
+                <div class="feedback" th:if="${currentUser != null}">
+                    <div class="feedback-block">
+                        <span class="label">Your rating</span>
+                        <form class="stars" th:action="@{/movies/{id}/rate(id=${m.id})}" method="post">
+                            <button th:each="s : ${#numbers.sequence(1, 5)}" class="star" type="submit" name="score"
+                                    th:value="${s}" th:title="${s} + (${s == 1} ? ' star' : ' stars')"
+                                    th:classappend="${userRating != null and s <= userRating} ? 'on'">★</button>
+                        </form>
+                        <span class="muted small" th:if="${userRating != null}"
+                              th:text="'You gave it ' + ${#numbers.formatDecimal(userRating, 1, 1)} + '★'">You gave it 4★</span>
+                        <form th:if="${userRating != null}" th:action="@{/movies/{id}/unrate(id=${m.id})}" method="post">
+                            <button class="link-button small" type="submit">Clear</button>
+                        </form>
+                    </div>
+
+                    <div class="feedback-block">
+                        <span class="label">Did you watch it?</span>
+                        <form class="watch-buttons" th:action="@{/movies/{id}/watched(id=${m.id})}" method="post">
+                            <button class="btn btn-ghost btn-sm" type="submit" name="completion" value="1.0">Finished it</button>
+                            <button class="btn btn-ghost btn-sm" type="submit" name="completion" value="0.6">Watched most</button>
+                            <button class="btn btn-ghost btn-sm" type="submit" name="completion" value="0.15">Gave up early</button>
+                        </form>
+                        <span class="muted small" th:if="${watch != null}"
+                              th:text="'You watched ' + ${watch.completionPercent} + '% on ' + ${watch.watchedOn}">You watched 95%</span>
+                    </div>
+
+                    <form th:action="@{/movies/{id}/watchlist(id=${m.id})}" method="post">
+                        <button class="btn" th:classappend="${inWatchlist} ? 'btn-ghost' : 'btn-primary'" type="submit"
+                                th:text="${inWatchlist} ? '✓ On My list' : '+ My list'">+ My list</button>
+                    </form>
+                </div>
+                <p class="notice" th:if="${currentUser == null}">
+                    <a th:href="@{/login}">Sign in</a> to rate this movie, save it, and get a personal prediction.
+                </p>
+
+                <!-- Where to watch (TMDB, optional) -->
+                <div class="providers" th:if="${watchInfo != null}">
+                    <span class="label" th:text="'Where to watch in ' + ${watchInfo.region()}">Where to watch</span>
+                    <div class="provider-list" th:if="${!watchInfo.providers().isEmpty()}">
+                        <a class="provider" th:each="p : ${watchInfo.providers()}"
+                           th:href="${watchInfo.link() != null} ? ${watchInfo.link()} : '#'" rel="noopener" target="_blank">
+                            <img th:if="${p.logoUrl() != null}" th:src="${p.logoUrl()}" alt="" width="28" height="28">
+                            <span th:text="${p.name()}">Netflix</span>
+                            <small th:text="${p.kind()}">Stream</small>
+                        </a>
+                    </div>
+                    <p class="muted small" th:if="${watchInfo.providers().isEmpty()}">Not available to stream in this region right now.</p>
+                </div>
+
+                <p class="links">
+                    <a th:if="${m.imdbUrl != null}" th:href="${m.imdbUrl}" rel="noopener" target="_blank">IMDb ↗</a>
+                    <a th:if="${m.tmdbUrl != null}" th:href="${m.tmdbUrl}" rel="noopener" target="_blank">TMDB ↗</a>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <div class="rows" th:if="${!similarRow.cards().isEmpty()}">
+        <section th:replace="~{fragments :: row(${similarRow})}"></section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

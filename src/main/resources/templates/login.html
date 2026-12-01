@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Sign in')}"></head>
+<body class="auth-page">
+<header th:replace="~{fragments :: nav('')}"></header>
+
+<main class="auth">
+    <form class="panel auth-card" th:action="@{/login}" method="post">
+        <h1>Sign in</h1>
+        <p class="muted">Pick up where you left off.</p>
+
+        <div class="flash flash-err" th:if="${param.error}">Wrong username or password.</div>
+        <div class="flash flash-ok" th:if="${param.registered}">Account created. Sign in to set up your taste profile.</div>
+        <div class="flash flash-ok" th:if="${param.logout}">You have signed out.</div>
+
+        <label class="field">
+            <span>Username</span>
+            <input type="text" name="username" autocomplete="username" required autofocus>
+        </label>
+        <label class="field">
+            <span>Password</span>
+            <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+
+        <p class="muted small">Just exploring? Use the demo account <code>demo</code> / <code>demo1234</code>.</p>
+        <p class="muted small">New here? <a th:href="@{/register}">Create an account</a></p>
+    </form>
+</main>
+</body>
+</html>

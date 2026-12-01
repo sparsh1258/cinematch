@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Your taste')}"></head>
+<body>
+<header th:replace="~{fragments :: nav('')}"></header>
+
+<main class="container narrow">
+    <p class="eyebrow">Step 1 of 2</p>
+    <h1>What do you like to watch?</h1>
+    <p class="muted">
+        Pick any genres you enjoy. This is your starting taste profile. CineMatch's content-based model uses
+        it to recommend movies before you've rated anything (the "cold start" problem).
+    </p>
+
+    <form th:action="@{/onboarding/movies}" method="get" class="onboarding">
+        <div class="chips">
+            <label class="chip" th:each="g : ${allGenres}">
+                <input type="checkbox" name="genres" th:value="${g}" th:checked="${selected.contains(g)}">
+                <span th:text="${g}">Genre</span>
+            </label>
+        </div>
+        <div class="actions">
+            <button class="btn btn-primary" type="submit">Next: pick favourites →</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

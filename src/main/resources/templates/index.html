@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Home')}"></head>
+<body>
+<header th:replace="~{fragments :: nav('home')}"></header>
+
+<main>
+    <section class="hero" th:if="${feed.hero() != null}" th:with="hero=${feed.hero()}">
+        <img class="hero-bg" th:src="@{/posters/{id}(id=${hero.movie().id})}" alt="">
+        <div class="hero-inner">
+            <div class="hero-content">
+                <p class="eyebrow" th:text="${currentUser != null} ? 'Your #1 pick tonight' : 'Trending on CineMatch'">Trending</p>
+                <h1 th:text="${hero.movie().title}">Movie title</h1>
+                <p class="hero-meta">
+                    <span th:text="${hero.movie().releaseYear}">1999</span>
+                    <span th:each="g : ${hero.movie().genreList}" class="pill" th:text="${g}">Genre</span>
+                    <span th:if="${hero.movie().ratingCount > 0}"
+                          th:text="'★ ' + ${#numbers.formatDecimal(hero.movie().averageRating, 1, 1)} + ' · ' + ${hero.movie().ratingCount} + ' ratings'">★ 4.2</span>
+                </p>
+                <p class="hero-reason" th:if="${hero.reason() != null}" th:text="${hero.reason()}">Because you liked…</p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary" th:href="@{/movies/{id}(id=${hero.movie().id})}">▶ More info</a>
+                    <a class="btn btn-ghost" th:unless="${currentUser}" th:href="@{/register}">Get personal picks</a>
+                </div>
+            </div>
+            <img class="hero-poster" th:src="@{/posters/{id}(id=${hero.movie().id})}" th:alt="${hero.movie().title}">
+        </div>
+    </section>
+
+    <div class="container">
+        <div th:replace="~{fragments :: flash}"></div>
+        <div class="notice" th:if="${param.welcome}">
+            🎉 You're all set! These picks come from the genres and favourites you chose.
+            Rate a few more movies and watch them get sharper.
+        </div>
+        <div class="notice" th:if="${param.signedOut}">You have signed out.</div>
+        <div class="notice notice-warn" th:if="${feed.warmingUp()}">
+            The recommender is still training (a few seconds after start-up). Showing popular movies for now. Refresh shortly.
+        </div>
+        <div class="notice" th:if="${currentUser == null}">
+            👋 <b>Sign in as <code>demo</code> / <code>demo1234</code></b> to see a personalised home page,
+            or <a th:href="@{/register}">create your own account</a> and tell CineMatch what you like.
+        </div>
+    </div>
+
+    <div class="rows">
+        <th:block th:each="row : ${feed.rows()}">
+            <section th:replace="~{fragments :: row(${row})}"></section>
+        </th:block>
+    </div>
+
+    <div class="container empty" th:if="${feed.rows().isEmpty()}">
+        <h2>The catalogue is still importing…</h2>
+        <p>On the very first start CineMatch loads 9,742 movies. Refresh in a few seconds.</p>
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!--
+  Reusable pieces. A page pulls them in with th:replace="~{fragments :: name(args)}".
+  Record values (MovieCard, MovieRow, ...) are read with their accessor methods, e.g. card.movie().
+-->
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · CineMatch'">CineMatch</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+
+<body>
+
+<header th:fragment="nav(active)" class="nav">
+    <a class="brand" th:href="@{/}" aria-label="CineMatch home">
+        <span class="brand-mark" aria-hidden="true">▶</span><span>Cine<b>Match</b></span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+        <a th:href="@{/}" th:classappend="${active == 'home'} ? 'active'">Home</a>
+        <a th:href="@{/browse}" th:classappend="${active == 'browse'} ? 'active'">Browse</a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/watchlist}"
+           th:classappend="${active == 'watchlist'} ? 'active'">My list</a>
+        <a th:href="@{/lab}" th:classappend="${active == 'lab'} ? 'active'">Model Lab</a>
+    </nav>
+    <form class="nav-search" th:action="@{/browse}" method="get" role="search">
+        <input type="search" name="q" placeholder="Search titles…" aria-label="Search titles">
+    </form>
+    <div class="nav-user">
+        <th:block sec:authorize="isAuthenticated()">
+            <a class="avatar" th:href="@{/profile}"
+               th:title="${currentUser != null} ? ${currentUser.displayName} : 'Profile'"
+               th:text="${currentUser != null} ? ${currentUser.initial} : '?'">?</a>
+            <form th:action="@{/logout}" method="post">
+                <button class="link-button" type="submit">Sign out</button>
+            </form>
+        </th:block>
+        <th:block sec:authorize="!isAuthenticated()">
+            <a class="btn btn-ghost btn-sm" th:href="@{/login}">Sign in</a>
+            <a class="btn btn-primary btn-sm" th:href="@{/register}">Join free</a>
+        </th:block>
+    </div>
+</header>
+
+<div th:fragment="flash" class="flash-area">
+    <div class="flash flash-ok" th:if="${message}" th:text="${message}" role="status">Saved</div>
+    <div class="flash flash-err" th:if="${error}" th:text="${error}" role="alert">Something went wrong</div>
+</div>
+
+<a th:fragment="card(card)" class="card" th:href="@{/movies/{id}(id=${card.movie().id})}">
+    <div class="poster">
+        <img th:src="@{/posters/{id}(id=${card.movie().id})}" th:alt="${card.movie().title}"
+             loading="lazy" width="300" height="450">
+        <span class="badge" th:if="${card.predictedRating() != null}"
+              th:text="${#numbers.formatDecimal(card.predictedRating(), 1, 1)} + '★ for you'">4.5★ for you</span>
+    </div>
+    <div class="card-body">
+        <div class="card-title" th:text="${card.movie().title}">Title</div>
+        <div class="card-meta">
+            <span th:text="${card.movie().releaseYear}">1999</span>
+            <span th:if="${card.movie().ratingCount > 0}"
+                  th:text="'★ ' + ${#numbers.formatDecimal(card.movie().averageRating, 1, 1)}">★ 4.1</span>
+        </div>
+        <div class="card-reason" th:if="${card.reason() != null}" th:text="${card.reason()}">Because you liked…</div>
+    </div>
+</a>
+
+<section th:fragment="row(row)" class="row">
+    <div class="row-head">
+        <h2 th:text="${row.title()}">Row title</h2>
+        <p th:if="${row.subtitle() != null}" th:text="${row.subtitle()}">Subtitle</p>
+    </div>
+    <div class="row-scroller">
+        <button class="scroll-btn prev" type="button" aria-label="Scroll left" hidden>‹</button>
+        <div class="row-track">
+            <th:block th:each="card : ${row.cards()}">
+                <a th:replace="~{fragments :: card(${card})}"></a>
+            </th:block>
+        </div>
+        <button class="scroll-btn next" type="button" aria-label="Scroll right">›</button>
+    </div>
+</section>
+
+<footer th:fragment="footer" class="footer">
+    <p>
+        <b>CineMatch</b> — a learning project: hybrid movie recommendations in Java + Spring Boot.
+        Ratings data: <a href="https://grouplens.org/datasets/movielens/" rel="noopener">MovieLens</a> (GroupLens Research).
+    </p>
+    <p th:if="${tmdbEnabled}">
+        Posters and streaming availability from <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>
+        (streaming data by JustWatch). This product uses the TMDB API but is not endorsed or certified by TMDB.
+    </p>
+</footer>
+
+</body>
+</html>

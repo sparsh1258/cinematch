@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Profile')}"></head>
+<body>
+<header th:replace="~{fragments :: nav('profile')}"></header>
+
+<main class="container">
+    <section class="profile-head">
+        <div class="avatar avatar-lg" th:text="${currentUser.initial}">D</div>
+        <div>
+            <h1 th:text="${currentUser.displayName}">Name</h1>
+            <p class="muted" th:text="'@' + ${currentUser.username} + ' · member since ' + ${currentUser.memberSince}">@user</p>
+        </div>
+    </section>
+
+    <section class="stats">
+        <div class="stat"><b th:text="${ratings.size()}">0</b><span>ratings</span></div>
+        <div class="stat"><b th:text="${history.size()}">0</b><span>watched</span></div>
+        <div class="stat"><b th:text="${watchlistCount}">0</b><span>on my list</span></div>
+    </section>
+
+    <section class="two-col">
+        <div class="panel">
+            <h2>Your taste profile</h2>
+            <p class="muted small">
+                The strongest features of your content-based taste vector: the genres, tags and decades of
+                movies you rated above your average, minus those you rated below it.
+            </p>
+            <div class="chips static">
+                <span class="chip-static" th:each="t : ${taste}" th:text="${t}">Sci-Fi</span>
+            </div>
+            <p class="muted" th:if="${taste.isEmpty()}">Rate a few movies to build your taste profile.</p>
+        </div>
+        <div class="panel">
+            <h2>Genres you love</h2>
+            <p class="muted small">Share of your 4★+ ratings that include each genre.</p>
+            <div class="bars">
+                <div class="bar-row" th:each="g : ${genreShares}">
+                    <span class="bar-label" th:text="${g.genre()}">Drama</span>
+                    <span class="bar"><span class="bar-fill" th:style="'width:' + ${g.percent()} + '%'"></span></span>
+                    <span class="bar-value" th:text="${g.percent()} + '%'">50%</span>
+                </div>
+            </div>
+            <p class="muted" th:if="${genreShares.isEmpty()}">No 4★+ ratings yet.</p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Your ratings</h2>
+        <table class="table" th:if="${!ratings.isEmpty()}">
+            <thead><tr><th></th><th>Movie</th><th>Your rating</th><th>Rated</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${ratings}">
+                <td><img class="thumb" th:src="@{/posters/{id}(id=${r.movie.id})}" alt="" loading="lazy" width="40" height="60"></td>
+                <td><a th:href="@{/movies/{id}(id=${r.movie.id})}" th:text="${r.movie.displayTitle}">Movie</a></td>
+                <td class="stars-static" th:text="${#numbers.formatDecimal(r.score, 1, 1)} + ' ★'">4.0 ★</td>
+                <td class="muted" th:text="${r.ratedOn}">1 Dec 2026</td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="muted" th:if="${ratings.isEmpty()}">No ratings yet. <a th:href="@{/browse}">Find something to rate</a>.</p>
+    </section>
+
+    <section class="panel" th:if="${!history.isEmpty()}">
+        <h2>Watch history</h2>
+        <table class="table">
+            <thead><tr><th></th><th>Movie</th><th>Watched</th><th>When</th></tr></thead>
+            <tbody>
+            <tr th:each="w : ${history}">
+                <td><img class="thumb" th:src="@{/posters/{id}(id=${w.movie.id})}" alt="" loading="lazy" width="40" height="60"></td>
+                <td><a th:href="@{/movies/{id}(id=${w.movie.id})}" th:text="${w.movie.displayTitle}">Movie</a></td>
+                <td th:text="${w.completionPercent} + '%'">95%</td>
+                <td class="muted" th:text="${w.watchedOn}">1 Dec 2026</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <p><a class="btn btn-ghost" th:href="@{/onboarding}">Edit favourite genres</a></p>
+</main>
+
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

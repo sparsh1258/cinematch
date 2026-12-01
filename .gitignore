@@ -1,0 +1,15 @@
+# Build output
+target/
+out/
+
+# IntelliJ (the shared run configurations in .run/ ARE committed)
+.idea/
+*.iml
+
+# MovieLens data may not be redistributed, and the H2 database is local state
+data/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
